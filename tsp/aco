@@ -1,0 +1,49 @@
+import random
+import math
+
+villes = [(60, 200), (180, 200), (80, 180), (140, 180), (20, 160),
+          (100, 160), (200, 160), (140, 140), (40, 120), (100, 120)]
+n = len(villes)
+
+def distance(a, b):
+    return math.hypot(villes[a][0] - villes[b][0], villes[a][1] - villes[b][1])
+
+def longueur(tour):
+    return sum(distance(tour[i], tour[(i + 1) % n]) for i in range(n))
+
+def aco(nb_fourmis=20, iterations=100, alpha=1, beta=3, rho=0.5, Q=100):
+    tau = [[1.0] * n for _ in range(n)]
+    meilleur, meilleur_l = None, float("inf")
+
+    def construire():
+        depart = random.randrange(n)
+        tour = [depart]
+        non_visitees = [v for v in range(n) if v != depart]
+        while non_visitees:
+            i = tour[-1]
+            probas = [(tau[i][j] ** alpha) * ((1 / distance(i, j)) ** beta)
+                      for j in non_visitees]
+            j = random.choices(non_visitees, weights=probas)[0]
+            tour.append(j)
+            non_visitees.remove(j)
+        return tour
+
+    for _ in range(iterations):
+        tours = [construire() for _ in range(nb_fourmis)]
+        for i in range(n):
+            for j in range(n):
+                tau[i][j] *= (1 - rho)
+        for tour in tours:
+            l = longueur(tour)
+            for k in range(n):
+                a, b = tour[k], tour[(k + 1) % n]
+                tau[a][b] += Q / l
+                tau[b][a] += Q / l
+            if l < meilleur_l:
+                meilleur, meilleur_l = tour[:], l
+    return meilleur
+
+if __name__ == "__main__":
+    tour = aco()
+    print("Tour     :", tour)
+    print("Longueur :", round(longueur(tour), 2))
